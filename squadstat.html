@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Squad Stats Tracker</title>
+    <style>
+        :root {
+            --primary: #2ecc71;
+            --primary-dark: #27ae60;
+            --secondary: #34495e;
+            --bg-color: #ecf0f1;
+            --card-bg: #ffffff;
+            --text-main: #2c3e50;
+            --text-muted: #7f8c8d;
+            --border-color: #bdc3c7;
+            --danger: #e74c3c;
+            --gold: #f1c40f;
+            
+            --spacing-sm: clamp(0.5rem, 1vw, 0.75rem);
+            --spacing-md: clamp(1rem, 2vw, 1.5rem);
+            --spacing-lg: clamp(1.5rem, 3vw, 2.5rem);
+            
+            --font-sm: clamp(0.8rem, 1.5vw, 0.9rem);
+            --font-md: clamp(1rem, 2vw, 1.1rem);
+            --font-lg: clamp(1.2rem, 2.5vw, 1.5rem);
+            --font-xl: clamp(1.5rem, 4vw, 2rem);
+            
+            --radius: 12px;
+            --shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            padding: env(safe-area-inset-top, 10px) env(safe-area-inset-right, 10px) env(safe-area-inset-bottom, 10px) env(safe-area-inset-left, 10px);
+        }
+
+        .app-container {
+            width: min(95vw, 800px);
+            height: min(95vh, 900px);
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            background: var(--secondary);
+            color: white;
+            padding: var(--spacing-md);
+            text-align: center;
+            position: relative;
+        }
+
+        header h1 {
+            font-size: var(--font-xl);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            background: var(--secondary);
+            border-bottom: 2px solid var(--primary-dark);
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: var(--spacing-md) var(--spacing-sm);
+            background: transparent;
+            border: none;
+            color: rgba(255,255,255,0.7);
+            font-size: var(--font-md);
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .tab-btn.active {
+            color: white;
+            background: rgba(255,255,255,0.1);
+            border-bottom: 4px solid var(--primary);
+        }
+
+        .tab-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--spacing-md);
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: var(--spacing-md);
+        }
+
+        label {
+            display: block;
+            margin-bottom: var(--spacing-sm);
+            font-weight: bold;
+            font-size: var(--font-md);
+            color: var(--secondary);
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select,
+        textarea {
+            width: 100%;
+            padding: var(--spacing-md);
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius);
+            font-size: var(--font-md);
+            transition: border-color 0.3s;
+            background: var(--bg-color);
+            color: var(--text-main);
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: var(--spacing-md);
+        }
+
+        .stat-input-wrapper {
+            text-align: center;
+            background: var(--bg-color);
+            padding: var(--spacing-sm);
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-input-wrapper label {
+            font-size: var(--font-sm);
+            margin-bottom: 5px;
+        }
+
+        .stat-input-wrapper input {
+            text-align: center;
+            font-size: var(--font-lg);
+            font-weight: bold;
+            padding: var(--spacing-sm);
+        }
+
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: var(--spacing-md);
+            padding: var(--spacing-md);
+            background: #fff8e1;
+            border-radius: var(--radius);
+            border: 1px solid #ffe082;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px; width: 26px;
+            left: 4px; bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--gold);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        #puskasDescContainer {
+            display: none;
+            margin-top: var(--spacing-sm);
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: var(--spacing-md);
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: var(--radius);
+            font-size: var(--font-lg);
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: var(--spacing-md);
+            box-shadow: 0 4px 0 var(--primary-dark);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .btn-submit:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 var(--primary-dark);
+        }
+
+        /* Safe Date Picker */
+        .safe-date-picker {
+            display: flex;
+            gap: 10px;
+        }
+        .safe-date-picker select {
+            flex: 1;
+        }
+
+        /* Leaderboard Styles */
+        .filter-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--spacing-md);
+            background: var(--bg-color);
+            padding: var(--spacing-sm) var(--spacing-md);
+            border-radius: var(--radius);
+        }
+
+        .filter-bar select {
+            width: auto;
+            padding: var(--spacing-sm);
+            border: none;
+            background: white;
+            font-weight: bold;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th, td {
+            padding: var(--spacing-sm) var(--spacing-md);
+            border-bottom: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        th {
+            background: var(--secondary);
+            color: white;
+            font-weight: bold;
+            position: sticky;
+            top: 0;
+        }
+
+        tr:nth-child(even) {
+            background-color: var(--bg-color);
+        }
+
+        .rank-col { width: 50px; text-align: center; font-weight: bold; }
+        .stat-col { text-align: center; font-weight: bold; }
+        
+        .medal { font-size: 1.2em; }
+
+        /* Charts Styles */
+        .chart-section {
+            margin-bottom: var(--spacing-lg);
+            background: var(--bg-color);
+            padding: var(--spacing-md);
+            border-radius: var(--radius);
+        }
+
+        .chart-section h3 {
+            margin-bottom: var(--spacing-md);
+            color: var(--secondary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .bar-chart {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .bar-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .bar-label {
+            width: 80px;
+            font-weight: bold;
+            font-size: var(--font-sm);
+            text-overflow: ellipsis;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .bar-track {
+            flex: 1;
+            background: #e0e0e0;
+            height: 24px;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 12px;
+            transition: width 0.5s ease-out;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: white;
+            font-weight: bold;
+            font-size: 0.8rem;
+            min-width: 30px;
+        }
+        
+        .bar-fill.assists { background: #3498db; }
+        .bar-fill.cleansheets { background: #9b59b6; }
+
+        /* Puskas Wall */
+        .puskas-card {
+            background: linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%);
+            border: 1px solid #ffd54f;
+            border-radius: var(--radius);
+            padding: var(--spacing-md);
+            margin-bottom: var(--spacing-md);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .puskas-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #ffe082;
+            padding-bottom: 5px;
+        }
+
+        .puskas-player { font-weight: bold; font-size: var(--font-md); color: #d35400; }
+        .puskas-date { font-size: var(--font-sm); color: #7f8c8d; }
+        .puskas-desc { font-style: italic; color: #34495e; line-height: 1.4; }
+
+        .empty-state {
+            text-align: center;
+            padding: var(--spacing-lg);
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        /* Toast Notification */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 16px;
+            position: fixed;
+            z-index: 1000;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            font-size: var(--font-md);
+        }
+
+        #toast.show {
+            visibility: visible;
+            animation: fadein 0.5s, fadeout 0.5s 2.5s;
+        }
+
+        @keyframes fadein {
+            from {bottom: 0; opacity: 0;}
+            to {bottom: 30px; opacity: 1;}
+        }
+
+        @keyframes fadeout {
+            from {bottom: 30px; opacity: 1;}
+            to {bottom: 0; opacity: 0;}
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <h1>⚽ Squad Stats</h1>
+        </header>
+        
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="switchTab('log')">
+                <span>📝</span> Log Stats
+            </button>
+            <button class="tab-btn" onclick="switchTab('board')">
+                <span>🏆</span> Leaderboard
+            </button>
+            <button class="tab-btn" onclick="switchTab('charts')">
+                <span>📊</span> Visuals
+            </button>
+        </div>
+
+        <!-- LOG STATS TAB -->
+        <div id="log" class="tab-content active">
+            <form id="statForm" onsubmit="handleFormSubmit(event)">
+                <div class="form-group">
+                    <label for="playerName">Player Name 👤</label>
+                    <input type="text" id="playerName" required placeholder="Enter player name..." autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                    <label>Match Date 📅</label>
+                    <div class="safe-date-picker">
+                        <select id="dateMonth"></select>
+                        <select id="dateDay"></select>
+                        <select id="dateYear"></select>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-input-wrapper">
+                        <label for="goals">Goals ⚽</label>
+                        <input type="number" id="goals" min="0" value="0">
+                    </div>
+                    <div class="stat-input-wrapper">
+                        <label for="assists">Assists 👟</label>
+                        <input type="number" id="assists" min="0" value="0">
+                    </div>
+                    <div class="stat-input-wrapper">
+                        <label for="cleanSheets">Clean Sheets 🧤</label>
+                        <input type="number" id="cleanSheets" min="0" value="0">
+                    </div>
+                </div>
+
+                <div class="toggle-container">
+                    <div style="flex: 1;">
+                        <strong>Puskas Contender? 🏆</strong>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">Did they score an absolute screamer?</div>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="isPuskas" onchange="togglePuskasDesc()">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div id="puskasDescContainer" class="form-group">
+                    <label for="puskasDesc">Describe the Goal ✍️</label>
+                    <textarea id="puskasDesc" rows="3" placeholder="e.g., Volley from 30 yards out, top right corner..."></textarea>
+                </div>
+
+                <button type="submit" class="btn-submit">Save Stats 💾</button>
+            </form>
+        </div>
+
+        <!-- LEADERBOARD TAB -->
+        <div id="board" class="tab-content">
+            <div class="filter-bar">
+                <span>Timeframe:</span>
+                <select id="boardFilter" onchange="renderLeaderboard()">
+                    <option value="all">All Time</option>
+                    <option value="month">This Month</option>
+                    <option value="week">This Week</option>
+                </select>
+            </div>
+
+            <div class="table-container">
+                <table id="leaderboardTable">
+                    <thead>
+                        <tr>
+                            <th class="rank-col">#</th>
+                            <th>Player</th>
+                            <th class="stat-col" title="Goals">⚽</th>
+                            <th class="stat-col" title="Assists">👟</th>
+                            <th class="stat-col" title="Clean Sheets">🧤</th>
+                            <th class="stat-col" title="Puskas Goals">🏆</th>
+                            <th class="stat-col" title="Total Points (G*2 + A*1 + CS*2)">Pts</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboardBody">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- CHARTS & VISUALS TAB -->
+        <div id="charts" class="tab-content">
+            <div class="filter-bar">
+                <span>Timeframe:</span>
+                <select id="chartFilter" onchange="renderVisuals()">
+                    <option value="all">All Time</option>
+                    <option value="month">This Month</option>
+                    <option value="week">This Week</option>
+                </select>
+            </div>
+
+            <div class="chart-section">
+                <h3>⚽ Top Goalscorers</h3>
+                <div id="goalsChart" class="bar-chart"></div>
+            </div>
+
+            <div class="chart-section">
+                <h3>👟 Top Playmakers (Assists)</h3>
+                <div id="assistsChart" class="bar-chart"></div>
+            </div>
+
+            <div class="chart-section">
+                <h3>🏆 The Puskas Wall</h3>
+                <div id="puskasWall">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast">Stats saved successfully!</div>
+
+    <script>
+        // --- Configuration & State ---
+        const APP_STORAGE_KEY = 'SQUAD_STATS_TRACKER_V1';
+        window.APP_STORAGE_KEY = APP_STORAGE_KEY;
+        let appData = [];
+
+        // --- Initialization ---
+        window.addEventListener('load', () => {
+            preventZoom();
+            setupSafeDatePicker();
+            setupInputSafety();
+            loadData();
+            renderLeaderboard();
+            renderVisuals();
+        });
+
+        // Prevent double-click zoom on iOS/Android
+        function preventZoom() {
+            document.body.addEventListener('dblclick', function(e) {
+                e.preventDefault();
+            }, { passive: false });
+        }
+
+        // Prevent Android WebView input focus crashes
+        function setupInputSafety() {
+            document.addEventListener("focusin", function(e) {
+                if (e.target.tagName === "INPUT" && e.target.type !== "text" && e.target.type !== "number" && e.target.type !== "checkbox") {
+                    setTimeout(() => e.target.blur(), 100);
+                }
+            });
+        }
+
+        // Setup custom date picker using selects to avoid native date picker issues
+        function setupSafeDatePicker() {
+            const today = new Date();
+            
+            // Months
+            const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const monthSelect = document.getElementById('dateMonth');
+            months.forEach((m, i) => {
+                let opt = document.createElement('option');
+                opt.value = i;
+                opt.text = m;
+                if (i === today.getMonth()) opt.selected = true;
+                monthSelect.appendChild(opt);
+            });
+
+            // Days
+            const daySelect = document.getElementById('dateDay');
+            for (let i = 1; i <= 31; i++) {
+                let opt = document.createElement('option');
+                opt.value = i;
+                opt.text = i;
+                if (i === today.getDate()) opt.selected = true;
+                daySelect.appendChild(opt);
+            }
+
+            // Years
+            const yearSelect = document.getElementById('dateYear');
+            const currentYear = today.getFullYear();
+            for (let i = currentYear - 2; i <= currentYear; i++) {
+                let opt = document.createElement('option');
+                opt.value = i;
+                opt.text = i;
+                if (i === currentYear) opt.selected = true;
+                yearSelect.appendChild(opt);
+            }
+        }
+
+        function getSelectedDate() {
+            const y = document.getElementById('dateYear').value;
+            const m = document.getElementById('dateMonth').value;
+            const d = document.getElementById('dateDay').value;
+            return new Date(y, m, d).getTime();
+        }
+
+        // --- UI Navigation ---
+        function switchTab(tabId) {
+            // Update buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+
+            // Update content
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+
+            // Refresh data if switching to view tabs
+            if (tabId === 'board') renderLeaderboard();
+            if (tabId === 'charts') renderVisuals();
+            
+            // Blur active element to prevent keyboard staying up
+            if(document.activeElement) document.activeElement.blur();
+        }
+
+        function togglePuskasDesc() {
+            const isChecked = document.getElementById('isPuskas').checked;
+            const container = document.getElementById('puskasDescContainer');
+            container.style.display = isChecked ? 'block' : 'none';
+            if(isChecked) document.getElementById('puskasDesc').focus();
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById("toast");
+            toast.textContent = message;
+            toast.className = "show";
+            setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 3000);
+        }
+
+        // --- Data Management ---
+        function loadData() {
+            const saved = localStorage.getItem(APP_STORAGE_KEY);
+            if (saved) {
+                try {
+                    appData = JSON.parse(saved);
+                } catch (e) {
+                    console.error("Error parsing saved data", e);
+                    appData = [];
+                }
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem(APP_STORAGE_KEY, JSON.stringify(appData));
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            
+            const nameInput = document.getElementById('playerName');
+            const name = nameInput.value.trim();
+            if (!name) return;
+
+            const isPuskas = document.getElementById('isPuskas').checked;
+            
+            const entry = {
+                id: Date.now().toString(),
+                playerName: name,
+                timestamp: getSelectedDate(),
+                goals: parseInt(document.getElementById('goals').value) || 0,
+                assists: parseInt(document.getElementById('assists').value) || 0,
+                cleanSheets: parseInt(document.getElementById('cleanSheets').value) || 0,
+                isPuskas: isPuskas,
+                puskasDesc: isPuskas ? document.getElementById('puskasDesc').value.trim() : ""
+            };
+
+            // Only save if at least one stat is > 0 or it's a puskas
+            if (entry.goals > 0 || entry.assists > 0 || entry.cleanSheets > 0 || entry.isPuskas) {
+                appData.push(entry);
+                saveData();
+                showToast("Stats saved successfully! ⚽");
+                
+                // Reset form partially
+                document.getElementById('goals').value = 0;
+                document.getElementById('assists').value = 0;
+                document.getElementById('cleanSheets').value = 0;
+                document.getElementById('isPuskas').checked = false;
+                document.getElementById('puskasDesc').value = "";
+                togglePuskasDesc();
+                
+                // Keep name and date for quick consecutive entries
+                document.activeElement.blur();
+            } else {
+                showToast("Please enter at least one stat.");
+            }
+        }
+
+        // --- Data Processing & Rendering ---
+
+        function filterDataByTimeframe(timeframe) {
+            if (timeframe === 'all') return appData;
+            
+            const now = new Date();
+            const currentMs = now.getTime();
+            
+            return appData.filter(entry => {
+                const entryDate = new Date(entry.timestamp);
+                if (timeframe === 'month') {
+                    return entryDate.getMonth() === now.getMonth() && entryDate.getFullYear() === now.getFullYear();
+                } else if (timeframe === 'week') {
+                    // Simple 7 days lookback
+                    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+                    return (currentMs - entry.timestamp) <= sevenDaysMs;
+                }
+                return true;
+            });
+        }
+
+        function aggregateStats(filteredData) {
+            const totals = {};
+            filteredData.forEach(entry => {
+                const name = entry.playerName;
+                if (!totals[name]) {
+                    totals[name] = { name: name, goals: 0, assists: 0, cleanSheets: 0, puskas: 0, points: 0 };
+                }
+                totals[name].goals += entry.goals;
+                totals[name].assists += entry.assists;
+                totals[name].cleanSheets += entry.cleanSheets;
+                if (entry.isPuskas) totals[name].puskas += 1;
+                
+                // Simple points system: Goal=2, Assist=1, CleanSheet=2
+                totals[name].points = (totals[name].goals * 2) + (totals[name].assists * 1) + (totals[name].cleanSheets * 2);
+            });
+            return Object.values(totals);
+        }
+
+        function renderLeaderboard() {
+            const filter = document.getElementById('boardFilter').value;
+            const filteredData = filterDataByTimeframe(filter);
+            let stats = aggregateStats(filteredData);
+            
+            // Sort by points descending, then goals
+            stats.sort((a, b) => {
+                if (b.points !== a.points) return b.points - a.points;
+                return b.goals - a.goals;
+            });
+
+            const tbody = document.getElementById('leaderboardBody');
+            tbody.innerHTML = '';
+
+            if (stats.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No stats recorded for this timeframe yet. Go play! ⚽</td></tr>`;
+                return;
+            }
+
+            stats.forEach((player, index) => {
+                let rankDisplay = index + 1;
+                if (index === 0) rankDisplay = '<span class="medal">🥇</span>';
+                else if (index === 1) rankDisplay = '<span class="medal">🥈</span>';
+                else if (index === 2) rankDisplay = '<span class="medal">🥉</span>';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="rank-col">${rankDisplay}</td>
+                    <td><strong>${player.name}</strong></td>
+                    <td class="stat-col">${player.goals}</td>
+                    <td class="stat-col">${player.assists}</td>
+                    <td class="stat-col">${player.cleanSheets}</td>
+                    <td class="stat-col">${player.puskas}</td>
+                    <td class="stat-col" style="color: var(--primary-dark);">${player.points}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderVisuals() {
+            const filter = document.getElementById('chartFilter').value;
+            const filteredData = filterDataByTimeframe(filter);
+            const stats = aggregateStats(filteredData);
+
+            renderBarChart('goalsChart', stats, 'goals', 'goals');
+            renderBarChart('assistsChart', stats, 'assists', 'assists');
+            renderPuskasWall(filteredData);
+        }
+
+        function renderBarChart(containerId, stats, statKey, cssClass) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+
+            // Sort by specific stat
+            const sortedStats = [...stats].sort((a, b) => b[statKey] - a[statKey]).filter(p => p[statKey] > 0);
+
+            if (sortedStats.length === 0) {
+                container.innerHTML = `<div class="empty-state">No data to display.</div>`;
+                return;
+            }
+
+            // Get max value for scaling
+            const maxVal = Math.max(...sortedStats.map(p => p[statKey]));
+
+            sortedStats.slice(0, 5).forEach(player => { // Top 5
+                const percentage = Math.max((player[statKey] / maxVal) * 100, 15); // Min 15% width to show number
+                
+                const row = document.createElement('div');
+                row.className = 'bar-row';
+                row.innerHTML = `
+                    <div class="bar-label" title="${player.name}">${player.name}</div>
+                    <div class="bar-track">
+                        <div class="bar-fill ${cssClass}" style="width: 0%"></div>
+                    </div>
+                `;
+                container.appendChild(row);
+
+                // Animate bar
+                setTimeout(() => {
+                    row.querySelector('.bar-fill').style.width = `${percentage}%`;
+                    row.querySelector('.bar-fill').textContent = player[statKey];
+                }, 50);
+            });
+        }
+
+        function renderPuskasWall(filteredData) {
+            const container = document.getElementById('puskasWall');
+            container.innerHTML = '';
+
+            const puskasGoals = filteredData.filter(entry => entry.isPuskas).sort((a, b) => b.timestamp - a.timestamp);
+
+            if (puskasGoals.length === 0) {
+                container.innerHTML = `<div class="empty-state">No Puskas contenders yet. Time to hit some bangers! 🚀</div>`;
+                return;
+            }
+
+            puskasGoals.forEach(entry => {
+                const dateObj = new Date(entry.timestamp);
+                const dateStr = `${dateObj.getDate()}/${dateObj.getMonth()+1}/${dateObj.getFullYear()}`;
+                
+                const card = document.createElement('div');
+                card.className = 'puskas-card';
+                card.innerHTML = `
+                    <div class="puskas-header">
+                        <span class="puskas-player">${entry.playerName}</span>
+                        <span class="puskas-date">${dateStr}</span>
+                    </div>
+                    <div class="puskas-desc">"${entry.puskasDesc || 'An absolute screamer that defies description.'}"</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+    </script>
+</body>
+</html>
